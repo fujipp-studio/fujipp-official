@@ -124,6 +124,22 @@ Deployment phases:
 4. **Finalize:** remove expired owned files, then commit a `succeeded` state by
    temporary upload and rename. Unknown hosting files are never deletion targets.
 
+Production verification runs through `scripts/verify-production.sh`. Hosting caches
+can briefly serve an earlier HTML file after the FTPS rename. The verifier retries
+HTTP errors and byte mismatches for at most five minutes, with a fresh verification
+query per round and ten seconds between rounds. Each request has a 20-second timeout
+capped by the remaining overall deadline. Timing uses Python's monotonic millisecond
+clock (Python is already required by the FTPS rehearsal), so Bash's whole-second
+clock cannot expire a short request window at the next wall-clock boundary.
+The existing `Cache-Control: no-cache` request header remains in place.
+
+Every successful round must match the build's complete `index.html`, its JavaScript
+entry (including the JavaScript MIME check), and the Discord preview byte for byte.
+A permanent mismatch still fails, leaves release state pending and blocks cleanup.
+The success marker is created only after all three checks pass. Local HTTP-server
+regressions in `scripts/verify-production.test.ts` exercise stale same-size HTML,
+transient HTTP failures and persistent HTML/JavaScript/MIME/Discord mismatches.
+
 The first deployment uploads everything and adopts only the new build as owned
 files; it deliberately leaves untracked legacy files alone. An identical next
 build uploads no build files. Removed files are retained for seven days for open

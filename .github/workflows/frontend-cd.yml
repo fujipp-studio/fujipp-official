@@ -237,42 +237,7 @@ jobs:
       - name: Verify production website
         env:
           FRONTEND_URL: ${{ vars.FRONTEND_URL }}
-        run: |
-          response=$(mktemp)
-          headers=$(mktemp)
-          entry=$(mktemp)
-          preview=$(mktemp)
-          trap 'rm -f "$response" "$headers" "$entry" "$preview"' EXIT
-
-          curl --fail --location --retry 3 --retry-delay 5 \
-            --max-time 20 --header 'Cache-Control: no-cache' \
-            --output "$response" "${FRONTEND_URL%/}/?deploy=$GITHUB_SHA"
-          grep -q '<div id="app"></div>' "$response"
-          cmp frontend/dist/index.html "$response"
-
-          entry_path=$(sed -n 's/.*<script[^>]*src="\([^"]*\.js\)".*/\1/p' "$response" | head -n 1)
-          case "$entry_path" in
-            /assets/*.js) ;;
-            *) echo "Unable to find the production JavaScript entry in index.html" >&2; exit 1 ;;
-          esac
-
-          curl --fail --location --retry 3 --retry-delay 5 \
-            --max-time 20 --header 'Cache-Control: no-cache' \
-            --dump-header "$headers" --output "$entry" \
-            "${FRONTEND_URL%/}${entry_path}?deploy=$GITHUB_SHA"
-          grep -Eiq '^content-type: *(application|text)/(javascript|ecmascript)' "$headers"
-          if grep -Eiq '<!doctype +html|<html' "$entry"; then
-            echo "Production JavaScript entry returned HTML" >&2
-            exit 1
-          fi
-          cmp "frontend/dist${entry_path}" "$entry"
-
-          curl --fail --location --retry 3 --retry-delay 5 \
-            --max-time 20 --header 'Cache-Control: no-cache' --user-agent Discordbot \
-            --output "$preview" "${FRONTEND_URL%/}/?deploy=$GITHUB_SHA"
-          cmp frontend/dist/discord-preview.html "$preview"
-          touch frontend/node_modules/.cache/ftps-deploy/verified
-        working-directory: .
+        run: bash scripts/verify-production.sh
       - name: Clean expired owned files and commit verified release state
         run: bun scripts/deploy-ftps.ts finalize
       - uses: actions/upload-artifact@v4

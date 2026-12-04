@@ -2,6 +2,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-12-04 | Added bounded production verification retries with monotonic millisecond deadlines while retaining exact HTML, JavaScript and Discord checks. |
 | 2026-11-21 | Fixed PR quality checks after Maven Wrapper line-ending drift and excluded only the known synthetic Member Spending backup ID from secret findings. |
 | 2026-11-04 | Prevented unrelated Microsoft APT feed errors from blocking Chromium dependency and FTPS client installation on Frontend CI runners. |
 | 2026-11-04 | Covered complete Price Reader quote and message-editor screens while deferring feature-specific copy and preserving existing production bundle limits. |

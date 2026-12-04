@@ -2,6 +2,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-12-04 | Documented production cache propagation checks, monotonic deadlines and fail-closed release verification. |
 | 2026-12-04 | Documented resume management, public URLs, storage and first-release ordering. |
 | 2026-11-21 | Documented Ticket closing behavior for departed members and retry handling for permission errors. |
 | 2026-11-21 | Documented Member Spending backup contents, permissions, daily limits, deployment requirements and verification. |
