@@ -702,6 +702,31 @@
         "frontend/README.md",
         "docs/feature-health.md"
       ]
+    },
+    "resume": {
+      "paths": [
+        "frontend/src/features/resume/",
+        "frontend/src/i18n/locales/en/resume.ts",
+        "frontend/src/i18n/locales/th/resume.ts",
+        "frontend/e2e/resume.smoke.spec.ts",
+        "frontend/e2e/fixtures/resume.ts"
+      ],
+      "routes": [
+        "/resume",
+        "/resume.pdf",
+        "/admin/resume"
+      ],
+      "dependsOn": [
+        "auth"
+      ],
+      "smoke": [
+        "resume"
+      ],
+      "unit": [],
+      "guides": [
+        "frontend/README.md",
+        "docs/resume.md"
+      ]
     }
   }
 }

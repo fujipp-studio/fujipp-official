@@ -1,3 +1,4 @@
+import { resumeLibrary } from './resume'
 import {
   bot,
   configuration,
@@ -97,6 +98,7 @@ const donationCampaign = {
   updatedAt: bot.createdAt,
 }
 export function fixtureResponse(path: string, method: string, input: Record<string, unknown>, query = new URLSearchParams()) {
+  if (path === '/api/v1/admin/resumes' && method === 'GET') return resumeLibrary
   if (path === '/api/v1/site/seasonal-effects') return seasonalSettings
   if (path === '/api/v1/admin/site/seasonal-effects') {
     if (method === 'PUT') seasonalSettings = { effect: String(input.effect), updatedAt: new Date().toISOString() }

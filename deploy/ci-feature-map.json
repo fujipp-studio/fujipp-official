@@ -646,6 +646,31 @@
         "docs/feature-health.md",
         "docs/bot-runtime.md"
       ]
+    },
+    "resume": {
+      "paths": [
+        "backend/src/main/java/com/fujipp/backend/resume/",
+        "backend/src/main/resources/resumes/",
+        "backend/src/test/java/com/fujipp/backend/resume/"
+      ],
+      "dependsOn": [],
+      "backendAffectsRunner": false,
+      "tests": {
+        "backend": [
+          "backend/src/test/java/com/fujipp/backend/resume/*Tests.java"
+        ],
+        "bot-runner": []
+      },
+      "routes": [
+        "/api/v1/resume",
+        "/api/v1/resume.pdf",
+        "/api/v1/resume/preview.pdf",
+        "/api/v1/admin/resumes/**"
+      ],
+      "guides": [
+        "docs/backend-delivery.md",
+        "docs/resume.md"
+      ]
     }
   }
 }

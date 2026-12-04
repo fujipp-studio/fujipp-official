@@ -108,6 +108,18 @@ export function createAppRouter(
         },
       },
       {
+        path: '/resume',
+        name: 'resume',
+        component: () => import('../features/resume/views/ResumeView.vue'),
+        meta: { seo: { title: 'Resume', description: 'Read and download Anawat Boripakhirun’s current resume.' } },
+      },
+      {
+        path: '/resume.pdf',
+        name: 'resume-download',
+        component: () => import('../features/resume/views/ResumeDownloadView.vue'),
+        meta: { seo: { title: 'Download resume', description: 'Download the current resume as a PDF.', noIndex: true } },
+      },
+      {
         path: '/about',
         name: 'about',
         component: () => import('../features/about/views/AboutView.vue'),
@@ -278,6 +290,12 @@ export function createAppRouter(
         meta: { requiresAuth: true, roles: ['ADMIN'] },
         children: [
           {
+            path: 'resume',
+            name: 'admin-resume',
+            component: () => import('../features/resume/views/AdminResumeView.vue'),
+            meta: { adminSection: 'resume' },
+          },
+          {
             path: 'seasonal-effects',
             name: 'admin-seasonal-effects',
             component: () => import('../features/admin/views/AdminSeasonalEffectsView.vue'),
@@ -440,7 +458,7 @@ export default createAppRouter()
 
 declare module 'vue-router' {
   interface RouteMeta {
-    adminSection?: 'main' | 'users' | 'packages' | 'runtime' | 'bots' | 'donations' | 'seasonal-effects'
+    adminSection?: 'resume' | 'main' | 'users' | 'packages' | 'runtime' | 'bots' | 'donations' | 'seasonal-effects'
     hideGlobalNavbar?: boolean
     requiresAuth?: boolean
     roles?: Array<'USER' | 'TESTER' | 'EDITOR' | 'ADMIN'>

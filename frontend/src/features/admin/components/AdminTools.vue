@@ -143,7 +143,7 @@ const filteredWorks = computed(() => {
 
 onMounted(async () => {
   // Tools are also available on public routes, where the admin messages are not loaded yet.
-  await Promise.all([loadMessages('en', ['admin']), loadMessages('th', ['admin'])])
+  await Promise.all([loadMessages('en', ['admin', 'resume']), loadMessages('th', ['admin', 'resume'])])
   ready.value = true
 })
 onBeforeUnmount(cancelWorkRequest)

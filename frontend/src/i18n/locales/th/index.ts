@@ -12,7 +12,10 @@ import botRuntime from './botRuntime'
 import donation from './donation'
 import account from './account'
 import privacy from './privacy'
+import resume from './resume'
+
 export default {
+  resume,
   navigation,
   home,
   store,

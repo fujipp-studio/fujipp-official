@@ -16,6 +16,7 @@ export interface NavbarLink {
 export const guestNavbarLinks = [
   { label: 'Home', path: '/', icon: icons.navigation.home },
   { label: 'Portfolio', path: '/work', icon: icons.navigation.work },
+  { label: 'Resume', path: '/resume', icon: icons.navigation.about },
   { label: 'About', path: '/about', icon: icons.navigation.about },
   {
     label: 'My bot',

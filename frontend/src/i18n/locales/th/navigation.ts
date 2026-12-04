@@ -1,4 +1,5 @@
 export default {
+  resume: 'เรซูเม่',
   home: 'หน้าแรก',
   work: 'ผลงาน',
   about: 'เกี่ยวกับ',

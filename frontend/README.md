@@ -170,6 +170,13 @@ Before committing UI changes, also inspect the affected Desktop/Mobile pages in
 Light/Dark and capture screenshots. Automated smoke assertions do not measure
 pixel-level visual parity, contrast, or screen-reader usability.
 
+## Resume
+
+`/resume` reads the published PDF on Desktop and Mobile. `/resume.pdf` downloads
+that same active file. Administrators use `/admin/resume` to preview, upload and
+publish versions; Software Engineer is the initial choice among the six supplied
+variants. See [Resume](../docs/resume.md) for API, storage and first-release order.
+
 ## Production and performance
 
 Vue, Vue Router, Pinia and Vue I18n already belong to the initial shell. Production

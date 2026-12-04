@@ -268,6 +268,7 @@ function navigationLabel(item: NavbarLink) {
     '/': 'navigation.home',
     '/work': 'navigation.work',
     '/about': 'navigation.about',
+    '/resume': 'navigation.resume',
     '/store': 'navigation.store',
     '/my-bot': 'navigation.myBot',
     '/add-credit': 'navigation.addCredit',
@@ -555,7 +556,7 @@ function closeProfileMenu() {
         @click="navigateHome"
       >
         <span class="brand__desktop-visual">
-          <svg class="brand__lockup brand__lockup--desktop" viewBox="0 0 140 32" aria-hidden="true">
+          <svg class="brand__lockup brand__lockup--desktop" viewBox="0 0 140 32" preserveAspectRatio="xMinYMin meet" aria-hidden="true">
             <path
               d="M203 338L338 203H283C238.817 203 203 238.817 203 283V338ZM0 189V540L135 405V270C135 195.442 195.442 135 270 135H405L540 0H189C84.6182 0 0 84.6182 0 189ZM0 540H337C411.558 540 472 479.558 472 405H135L0 540ZM203 338H404.5C479.058 338 539.5 277.558 539.5 203H338L203 338ZM405 135H473C547.558 135 608 74.5584 608 0H540L405 135Z"
               transform="translate(0 1.79) scale(0.05263158)"
@@ -846,9 +847,15 @@ function closeProfileMenu() {
 
   align-self: flex-start;
   align-items: flex-start;
+  /* Share available width with navigation and long wallet balances. */
+  flex-shrink: 1;
+  min-width: 8.75rem;
   width: 8.75rem;
   height: var(--brand-lockup-height);
   margin-top: var(--space-md);
+  transition:
+    width 600ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .brand {
@@ -873,10 +880,8 @@ function closeProfileMenu() {
 .brand__desktop-visual {
   display: block;
   flex-shrink: 0;
-  width: 8.75rem;
-  height: var(--brand-lockup-height);
-  transform-origin: top left;
-  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  width: 100%;
+  height: 100%;
 }
 
 .desktop-navbar > .brand .brand__lockup--desktop {
@@ -909,10 +914,6 @@ function closeProfileMenu() {
 .navbar--at-top .desktop-navbar > .brand {
   width: var(--brand-expanded-lockup-width);
   height: calc(var(--brand-lockup-height) * var(--brand-expanded-scale));
-}
-
-.navbar--at-top .brand__desktop-visual {
-  transform: scale(var(--brand-expanded-scale));
 }
 
 @media (min-width: 64rem) and (max-width: 79.99rem) {
@@ -1371,6 +1372,7 @@ function closeProfileMenu() {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .desktop-navbar > .brand,
   .brand__lockup,
   .brand__desktop-visual,
   .brand__mark,
