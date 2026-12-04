@@ -13,6 +13,7 @@ interface Reply {
   body: string
   contentType?: string
   status?: number
+  delayMs?: number
 }
 
 async function runVerification(reply: (request: IncomingMessage, count: number) => Reply) {
@@ -28,8 +29,14 @@ async function runVerification(reply: (request: IncomingMessage, count: number) 
   const server = createServer((request, response) => {
     urls.push(request.url!)
     const result = reply(request, urls.length)
-    response.writeHead(result.status ?? 200, { 'Content-Type': result.contentType ?? 'text/html' })
-    response.end(result.body)
+    const send = () => {
+      response.writeHead(result.status ?? 200, { 'Content-Type': result.contentType ?? 'text/html' })
+      response.end(result.body)
+    }
+    if (result.delayMs) {
+      const timer = setTimeout(send, result.delayMs)
+      response.once('close', () => clearTimeout(timer))
+    } else send()
   })
   try {
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -42,8 +49,8 @@ async function runVerification(reply: (request: IncomingMessage, count: number) 
           ...process.env,
           FRONTEND_URL: `http://127.0.0.1:${address.port}`,
           GITHUB_SHA: 'a'.repeat(40),
-        NO_PROXY: '127.0.0.1,localhost',
-        no_proxy: '127.0.0.1,localhost',
+          NO_PROXY: '127.0.0.1,localhost',
+          no_proxy: '127.0.0.1,localhost',
           FRONTEND_VERIFY_MAX_WAIT_SECONDS: '1',
           FRONTEND_VERIFY_RETRY_DELAY_SECONDS: '0',
           FRONTEND_VERIFY_REQUEST_TIMEOUT_SECONDS: '1',
@@ -82,8 +89,11 @@ test('retries stale same-size HTML with fresh URLs and verifies all three files 
   const result = await runVerification((request, count) =>
     count === 1 ? { body: old } : current(request),
   )
-  expect(result.code).toBe(0)
-  expect(result.verified).toBe(true)
+  expect(result).toMatchObject({
+    code: 0,
+    verified: true,
+    output: expect.stringContaining('Production HTML, JavaScript and Discord preview match'),
+  })
   expect(result.urls).toHaveLength(4)
   expect(result.urls[0]).not.toBe(result.urls[1])
   expect(result.output).toContain('attempt 2')
@@ -93,8 +103,11 @@ test('recovers from a transient HTTP failure', async () => {
   const result = await runVerification((request, count) =>
     count === 1 ? { status: 503, body: 'Unavailable' } : current(request),
   )
-  expect(result.code).toBe(0)
-  expect(result.verified).toBe(true)
+  expect(result).toMatchObject({
+    code: 0,
+    verified: true,
+    output: expect.stringContaining('Production HTML, JavaScript and Discord preview match'),
+  })
 })
 
 for (const failure of ['html', 'javascript', 'content-type', 'discord'] as const) {
@@ -120,3 +133,14 @@ for (const failure of ['html', 'javascript', 'content-type', 'discord'] as const
     expect(result.output).toContain('release state remains pending')
   })
 }
+
+
+test('caps an unfinished HTTP request by the overall deadline and leaves no success marker', async () => {
+  const result = await runVerification(() => ({ body: index, delayMs: 1500 }))
+  expect(result).toMatchObject({
+    code: 1,
+    verified: false,
+    output: expect.stringContaining('release state remains pending'),
+  })
+  expect(result.urls).toHaveLength(1)
+})

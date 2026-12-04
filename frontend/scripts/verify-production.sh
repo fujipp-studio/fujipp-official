@@ -28,15 +28,21 @@ grep -q '<div id="app"></div>' "$dist/index.html"
 
 temporary=$(mktemp -d)
 trap 'rm -rf "$temporary"' EXIT
-deadline=$((SECONDS + max_wait))
+# Python is already required by the FTPS rehearsal in this job. A monotonic
+# millisecond clock avoids Bash SECONDS rounding at a wall-clock boundary.
+monotonic_milliseconds() {
+  python3 -c 'import time; print(time.clock_gettime_ns(time.CLOCK_MONOTONIC) // 1000000)'
+}
+deadline_ms=$(( $(monotonic_milliseconds) + max_wait * 1000 ))
 attempt=0
 
 fetch_file() {
-  local path="$1" output="$2" agent="${3:-}" remaining timeout
-  remaining=$((deadline - SECONDS))
-  (( remaining > 0 )) || return 1
-  timeout="$request_timeout"
-  (( timeout <= remaining )) || timeout="$remaining"
+  local path="$1" output="$2" agent="${3:-}" remaining_ms timeout_ms timeout
+  remaining_ms=$((deadline_ms - $(monotonic_milliseconds)))
+  (( remaining_ms > 0 )) || return 1
+  timeout_ms=$((request_timeout * 1000))
+  (( timeout_ms <= remaining_ms )) || timeout_ms="$remaining_ms"
+  printf -v timeout '%d.%03d' "$((timeout_ms / 1000))" "$((timeout_ms % 1000))"
   local -a arguments=(--fail --silent --show-error --location --max-time "$timeout"
     --header 'Cache-Control: no-cache'
     --dump-header "$temporary/headers" --output "$output")
@@ -65,7 +71,7 @@ verify_files() {
   cmp "$dist/discord-preview.html" "$temporary/preview.html" || return 1
 }
 
-while (( SECONDS < deadline )); do
+while (( $(monotonic_milliseconds) < deadline_ms )); do
   attempt=$((attempt + 1))
   nonce="${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}-${attempt}-${RANDOM}"
   if verify_files; then
@@ -74,11 +80,12 @@ while (( SECONDS < deadline )); do
     echo "Production HTML, JavaScript and Discord preview match the build (attempt $attempt)."
     exit 0
   fi
-  remaining=$((deadline - SECONDS))
-  (( remaining > 0 )) || break
-  delay="$retry_delay"
-  (( delay <= remaining )) || delay="$remaining"
-  echo "Production verification not ready; retrying in ${delay}s (${remaining}s left)." >&2
+  remaining_ms=$((deadline_ms - $(monotonic_milliseconds)))
+  (( remaining_ms > 0 )) || break
+  delay_ms=$((retry_delay * 1000))
+  (( delay_ms <= remaining_ms )) || delay_ms="$remaining_ms"
+  printf -v delay '%d.%03d' "$((delay_ms / 1000))" "$((delay_ms % 1000))"
+  echo "Production verification not ready; retrying in ${delay}s ($(((remaining_ms + 999) / 1000))s left)." >&2
   sleep "$delay"
 done
 

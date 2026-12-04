@@ -128,8 +128,10 @@ Production verification runs through `scripts/verify-production.sh`. Hosting cac
 can briefly serve an earlier HTML file after the FTPS rename. The verifier retries
 HTTP errors and byte mismatches for at most five minutes, with a fresh verification
 query per round and ten seconds between rounds. Each request has a 20-second timeout
-capped by the remaining overall deadline. The existing `Cache-Control: no-cache`
-request header remains in place.
+capped by the remaining overall deadline. Timing uses Python's monotonic millisecond
+clock (Python is already required by the FTPS rehearsal), so Bash's whole-second
+clock cannot expire a short request window at the next wall-clock boundary.
+The existing `Cache-Control: no-cache` request header remains in place.
 
 Every successful round must match the build's complete `index.html`, its JavaScript
 entry (including the JavaScript MIME check), and the Discord preview byte for byte.
