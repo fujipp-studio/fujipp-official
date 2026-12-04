@@ -749,6 +749,7 @@ test('navigates nested admin pages and closes account dialog after saving', asyn
 for (const theme of ['LIGHT', 'DARK']) {
   test(`navigates the responsive Admin menu in ${theme}`, async ({ page, isMobile }, testInfo) => {
     const adminPages = [
+      ['resume', 'เรซูเม่'],
       ['seasonal-effects', 'ลูกเล่นเทศกาล'],
       ['users', 'ผู้ใช้'],
       ['packages', 'แพ็กเกจ'],

@@ -2,6 +2,9 @@ Options -MultiViews
 
 RewriteEngine On
 
+# Stable resume download: resolve the current file at request time; never cache a permanent redirect.
+RewriteRule ^resume\.pdf$ https://api.fujipp.com/api/v1/resume.pdf [R=302,END,QSD]
+
 # Safari keeps the square logo; only Discord receives the wide link banner.
 RewriteCond %{HTTP_USER_AGENT} Discordbot [NC]
 RewriteRule ^(?:index\.html)?$ discord-preview.html [END]

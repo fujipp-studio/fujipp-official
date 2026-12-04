@@ -43,6 +43,7 @@ const { visible: adminToolsVisible, initialize: initializeAdminToolsVisibility }
 const activeNavigationItem = computed(() => {
   if (route.path === '/privacy') return ''
   if (route.path === '/about') return 'About'
+  if (route.path === '/resume' || route.path === '/resume/' || route.path === '/resume.pdf') return 'Resume'
   if (route.path === '/account') return 'Account'
   if (route.path.startsWith('/work')) return 'Portfolio'
   if (route.path.startsWith('/store')) return 'Store'

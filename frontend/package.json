@@ -39,6 +39,7 @@
     "@twemoji/api": "17.0.3",
     "lenis": "^1.3.27",
     "lucide-vue-next": "^1.0.0",
+    "pdfjs-dist": "^6.5.438",
     "pinia": "^4.0.2",
     "simple-icons": "^16.27.1",
     "tailwindcss": "^4.3.3",

@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './e2e',
   testMatch: [
+    'resume.smoke.spec.ts',
     'seasonal-effects.smoke.spec.ts',
     'admin-tools.smoke.spec.ts',
     'impersonation.smoke.spec.ts',

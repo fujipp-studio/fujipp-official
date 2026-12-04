@@ -41,6 +41,12 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers("/actuator/metrics", "/actuator/metrics/**", "/actuator/prometheus")
                         .hasRole("ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/api/v1/resume", "/api/v1/resume.pdf", "/api/v1/resume/preview.pdf")
+                        .permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.HEAD,
+                                "/api/v1/resume", "/api/v1/resume.pdf", "/api/v1/resume/preview.pdf")
+                        .permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/works", "/api/v1/works/**")
                         .permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v2/works", "/api/v2/works/overview")

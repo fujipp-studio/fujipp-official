@@ -6,6 +6,7 @@ export const messageNamespaces = [
   'navigation',
   'footer',
   'home',
+  'resume',
   'about',
   'store',
   'topup',
@@ -75,7 +76,8 @@ function namespacesForPath(path: string): MessageNamespace[] {
   )
     return [...messageNamespaces]
   if (path.startsWith('/admin/bots/')) return ['admin', 'botSettings', 'botRuntime']
-  if (path.startsWith('/admin')) return ['admin', 'donation']
+  if (path.startsWith('/admin')) return ['admin', 'donation', 'resume']
+  if (path === '/resume' || path === '/resume/' || path === '/resume.pdf') return ['resume']
   if (path === '/my-bot' || path === '/my-bot/') return ['myBots', 'botSettings']
   if (path.startsWith('/my-bot/')) return ['botRuntime', 'botSettings']
   if (path.startsWith('/store')) return ['store']

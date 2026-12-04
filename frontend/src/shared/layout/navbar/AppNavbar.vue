@@ -268,6 +268,7 @@ function navigationLabel(item: NavbarLink) {
     '/': 'navigation.home',
     '/work': 'navigation.work',
     '/about': 'navigation.about',
+    '/resume': 'navigation.resume',
     '/store': 'navigation.store',
     '/my-bot': 'navigation.myBot',
     '/add-credit': 'navigation.addCredit',
