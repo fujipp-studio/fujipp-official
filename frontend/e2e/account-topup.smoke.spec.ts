@@ -115,6 +115,21 @@ for (const theme of ['LIGHT', 'DARK']) {
     await card.screenshot({ path: testInfo.outputPath('wallet-green-en.png') })
     await setBalance(100000000000)
     await expect(card).toHaveAttribute('data-wallet-skin', 'black')
+    if (!isMobile) {
+      // A growing balance and the Resume menu must fit together at every desktop breakpoint.
+      await expect(profile.locator('.profile-navbar__amount')).toHaveText('1,000,000,000.00 THB')
+      for (const width of [1024, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 720 })
+        await expect.poll(() => page.locator('.desktop-navbar').evaluate(element => {
+          const brand = element.querySelector('.brand')!.getBoundingClientRect()
+          const navigation = element.querySelector('.navigation')!.getBoundingClientRect()
+          const actions = element.querySelector('.actions')!.getBoundingClientRect()
+          return brand.right <= navigation.left && navigation.right <= actions.left
+            && actions.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth
+        })).toBe(true)
+        await page.locator('.navbar').screenshot({ path: testInfo.outputPath(`navbar-large-balance-${width}.png`) })
+      }
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.getByRole('button', { name: /^Theme:/ }).click()
