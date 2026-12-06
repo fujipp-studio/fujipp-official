@@ -28,6 +28,7 @@ function fixture(rows = [category()], historyEnabled = false) {
   const records = new Map<string, { channelId: string; name: string; state: TicketState; archived: boolean }>();
   const archives: any[] = [], deleted: string[] = [];
   const overwriteErrors = new Map<string, Error>();
+  const memberFetchErrors = new Map<string, Error>();
   let archiveFails = false, deleteFails = false, registryFails = false, readAllowed = true, intentEnabled = true;
   let latest = Date.now(), historyFails = false, permissionsFail = false, sendsFail = false;
   const makeChannel = (id: string, topic: string | null = null) => {
@@ -48,10 +49,13 @@ function fixture(rows = [category()], historyEnabled = false) {
   channels.set(parentId, { id: parentId, type: ChannelType.GuildCategory, permissionsFor: () => ({ has: () => true }) });
   const server = { id: serverId,
     roles: { cache: new Collection([[staff,{id:staff}]]), everyone: { id: serverId }, fetch: async (id: string) => ({ id }) },
-    members: { me: { id: botId }, fetchMe: async () => ({ id: botId }), fetch: async ({ user }: { user: string }) => ({
-      id: user, user: { id: user, bot: user === botId },
-      permissions: new PermissionsBitField(user === administrator ? [PermissionFlagsBits.Administrator] : []), roles: { cache: new Collection(user === staff ? [[staff, {}]] : []) },
-    }) },
+    members: { me: { id: botId }, fetchMe: async () => ({ id: botId }), fetch: async ({ user, force }: { user: string; force?: boolean }) => {
+      if (force && memberFetchErrors.has(user)) throw memberFetchErrors.get(user);
+      return {
+        id: user, user: { id: user, bot: user === botId },
+        permissions: new PermissionsBitField(user === administrator ? [PermissionFlagsBits.Administrator] : []), roles: { cache: new Collection(user === staff ? [[staff, {}]] : []) },
+      };
+    } },
     channels: { cache: channels,
       fetch: async (id?: string) => id ? channels.get(id) : channels,
       create: async (options: any) => { creations.push(options); return Object.assign(makeChannel(`88888888888888888${creations.length}`, options.topic), { guild: server }); },
@@ -102,7 +106,7 @@ function fixture(rows = [category()], historyEnabled = false) {
     };
     return { value, replies, send: async () => { client.emit("interactionCreate", value); await flush(); } };
   }
-  return { context, client, channels, panel, creations, overwrites, overwriteErrors, errors, saves, commands, makeChannel, interaction, records, archives, deleted,
+  return { context, client, channels, panel, creations, overwrites, overwriteErrors, memberFetchErrors, errors, saves, commands, makeChannel, interaction, records, archives, deleted,
     allowArchiveRead: (value: boolean) => { readAllowed = value; }, enableContentIntent: (value: boolean) => { intentEnabled = value; }, failRegistry: (value: boolean) => { registryFails = value; }, failArchive: () => { archiveFails = true; }, failDelete: (value: boolean) => { deleteFails = value; },
     setLatest: (time: number) => { latest = time; }, failHistory: () => { historyFails = true; },
     failPermissions: (value: boolean) => { permissionsFail = value; }, failSends: () => { sendsFail = true; } };
@@ -353,7 +357,7 @@ test("an explicit closing role or user can delete directly when confirmation is 
 });
 
 test("manual, timed and resumed closing archive and delete tickets after members leave", async t => {
-  for (const code of [RESTJSONErrorCodes.UnknownMember, RESTJSONErrorCodes.UnknownUser]) {
+  for (const code of [RESTJSONErrorCodes.UnknownMember, RESTJSONErrorCodes.UnknownUser, RESTJSONErrorCodes.UnknownPermissionOverwrite]) {
     for (const mode of ["manual", "timed", "resumed"] as const) {
       await t.test(`${mode}: ${code}`, async t => {
         const f = fixture();
@@ -361,7 +365,10 @@ test("manual, timed and resumed closing archive and delete tickets after members
           participantIds: [stranger, staff], autoCloseMinutes: mode === 'timed' ? 60 : 0,
           autoCloseMode: 'OPENED', status: mode === 'resumed' ? 'CLOSING' : 'OPEN',
         })));
-        for (const id of [owner, stranger]) f.overwriteErrors.set(id, Object.assign(new Error('Departed member'), { code }));
+        for (const id of [owner, stranger]) {
+          f.overwriteErrors.set(id, Object.assign(new Error('Overwrite failed'), { code }));
+          f.memberFetchErrors.set(id, Object.assign(new Error('Departed member'), { code: RESTJSONErrorCodes.UnknownMember }));
+        }
         t.after(await ticketFeature.activate(f.context)); await flush();
         if (mode === 'manual') {
           assert.equal(f.deleted.length, 0);
@@ -379,7 +386,7 @@ test("manual, timed and resumed closing archive and delete tickets after members
 });
 
 test("other overwrite failures retain the room and closing intent without archiving", async t => {
-  for (const code of [RESTJSONErrorCodes.MissingPermissions, RESTJSONErrorCodes.MissingAccess, RESTJSONErrorCodes.UnknownChannel, 'ECONNRESET']) {
+  for (const code of [RESTJSONErrorCodes.MissingPermissions, RESTJSONErrorCodes.MissingAccess, RESTJSONErrorCodes.UnknownChannel, RESTJSONErrorCodes.UnknownPermissionOverwrite, 'ECONNRESET']) {
     await t.test(String(code), async t => {
       const f = fixture();
       const room = f.makeChannel('999999999999999999', ticketTopic(installation, state({ autoCloseMinutes: 0 })));
@@ -393,6 +400,20 @@ test("other overwrite failures retain the room and closing intent without archiv
       assert.ok(f.errors.length > 0);
     });
   }
+});
+
+test("an unknown overwrite retains the room when the member lookup fails", async t => {
+  const f = fixture();
+  const room = f.makeChannel('999999999999999999', ticketTopic(installation, state({ autoCloseMinutes: 0 })));
+  f.overwriteErrors.set(owner, Object.assign(new Error('Unknown Overwrite'), { code: RESTJSONErrorCodes.UnknownPermissionOverwrite }));
+  const lookupError = Object.assign(new Error('Missing Access'), { code: RESTJSONErrorCodes.MissingAccess });
+  f.memberFetchErrors.set(owner, lookupError);
+  t.after(await ticketFeature.activate(f.context)); await flush();
+  await f.interaction('button', { channelId: room.id, user: { id: administrator }, customId: `${prefix}confirm-close` }).send();
+  assert.equal(f.archives.length, 0);
+  assert.equal(f.deleted.length, 0);
+  assert.equal(f.records.get(room.id)?.state.status, 'CLOSING');
+  assert.equal(f.errors[0]?.[1], lookupError);
 });
 
 test("archive failures keep rooms; a saved closing intent survives deletion failure and restart without topics", async (t) => {
