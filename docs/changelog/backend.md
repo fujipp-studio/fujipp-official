@@ -2,6 +2,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-12-06 | Fixed Ticket closing when Discord reports an unknown permission overwrite for a departed opener or participant. |
 | 2026-12-04 | Added public resume delivery and administrator PDF uploads and publication with persistent versions. |
 | 2026-11-21 | Fixed Ticket closing when openers or participants have left Discord, including automatic closing and recovery of pending closes. |
 | 2026-11-21 | Added owner/admin Member Spending ZIP exports with exact CSV/JSON balances and a shared five-per-day quota enforced across concurrent requests. |
