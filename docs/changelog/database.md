@@ -2,6 +2,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-12-19 | Added Discord Shop feature settings and support for up to 2,000 per-license product overrides. |
 | 2026-12-04 | Added private resume version storage and active-document settings, with six initial variants and restricted grants. |
 | 2026-11-21 | Added private, persistent Member Spending backup quotas with Thailand-day boundaries, restricted grants and catalog checks. |
 | 2026-11-04 | Extended Price Reader 3.2 with opt-in AUTO, optional Gift amounts and compatible price-text controls without replacing customer settings or designs. |

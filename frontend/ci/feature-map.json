@@ -15,6 +15,28 @@
     }
   ],
   "features": {
+    "discord-shop-catalog": {
+      "paths": [
+        "frontend/src/features/bots/config/catalog.ts",
+        "frontend/src/features/bots/components/CatalogEditor.vue",
+        "frontend/src/features/bots/components/CatalogPrices.vue",
+        "frontend/src/__tests__/Catalog.spec.ts",
+        "frontend/e2e/catalog.smoke.spec.ts"
+      ],
+      "routes": [
+        "/my-bot/:botId/settings/packages/:licenseId"
+      ],
+      "dependsOn": [],
+      "smoke": [
+        "catalog"
+      ],
+      "unit": [
+        "src/__tests__/Catalog.spec.ts"
+      ],
+      "guides": [
+        "docs/discord-shop-catalog.md"
+      ]
+    },
     "home": {
       "paths": [
         "frontend/src/features/home/"

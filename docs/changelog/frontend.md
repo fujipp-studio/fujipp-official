@@ -2,6 +2,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-12-19 | Added catalog imports and searchable product settings for regular and Nitro prices in Thai baht. |
 | 2026-12-04 | Added responsive resume reading and PDF downloads with admin publication, and kept navigation within the viewport for large wallet balances. |
 | 2026-11-21 | Added Member Spending backup downloads with remaining daily quota, failure recovery and responsive Light/Dark controls. |
 | 2026-11-04 | Kept the Presentation editor within its existing bundle budget by loading only shared runtime labels in bot settings and reserving dashboard copy for My Bot. |

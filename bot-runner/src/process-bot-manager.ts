@@ -9,6 +9,7 @@ import type { SupervisorRpcResponse, SupervisorToWorker, WorkerToSupervisor } fr
 const ALLOWED_RPC_METHODS = {
   reportStatus: true,
   saveFeatureState: true,
+  catalog: true,
   walletBalance: true,
   walletVoucher: true,
   paymentVoucher: true,

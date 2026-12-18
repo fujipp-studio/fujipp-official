@@ -33,6 +33,7 @@ export default defineConfig({
     'price-reader-counted.smoke.spec.ts',
     'price-reader-auto-gift.smoke.spec.ts',
     'message-sets.smoke.spec.ts',
+    'catalog.smoke.spec.ts',
     'shop-status.smoke.spec.ts',
     'discord-markdown.smoke.spec.ts',
     'account-topup.smoke.spec.ts',

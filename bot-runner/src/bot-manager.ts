@@ -139,6 +139,7 @@ export class BotManager {
                 errorCode, errorMessage: diagnostic.message, errorCategory: diagnostic.category,
               }).catch(() => undefined);
             },
+            catalog: (refresh) => this.api.catalog(bot.id, refresh),
             saveRuntimeState: (state) => this.api.saveFeatureState({ botId: bot.id, installationId: feature.installationId, state }),
             tickets: {
               nextNumber: () => this.api.ticketNextNumber(bot.id, feature.installationId),

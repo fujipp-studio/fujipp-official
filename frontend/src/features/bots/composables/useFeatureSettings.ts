@@ -76,6 +76,7 @@ export function useFeatureSettings() {
   const isPaymentTriggerFeature = computed(() => license.value?.featureCode === 'payment-trigger')
   const usesPresentationDesigner = computed(
     () =>
+      license.value?.featureCode === 'discord-shop-catalog' ||
       license.value?.featureCode === 'role-shop' ||
       license.value?.featureCode === 'ticket' ||
       isWalletTopupFeature.value ||
@@ -975,6 +976,11 @@ export function useFeatureSettings() {
             'ตรวจสอบชื่อคำสั่งและชื่อ SET (สูงสุด 20 รายการ)',
           ),
         )
+      if (license.value?.featureCode === 'discord-shop-catalog') {
+        const { parseCatalog } = await import('../config/catalog')
+        parseCatalog(String(values.value.CATALOG_PRODUCTS ?? '[]'))
+        parseCatalog(String(values.value.CATALOG_OVERRIDES ?? '[]'), true)
+      }
       if (isShopStatusFeature.value && !featureValidator.value?.(values.value)) {
         saveConfirmationOpen.value = false
         throw new Error(

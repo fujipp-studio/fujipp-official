@@ -1,3 +1,4 @@
+import { catalogFeature } from "./features/discord-shop-catalog/v1.0.0.js";
 import { messageSetsFeatureV11 } from "./features/message-sets/v1.1.0.js";
 import { welcomeMessageFeature } from "./features/welcome-message.js";
 import { voiceKeeperFeature } from "./features/voice-keeper/index.js";
@@ -22,6 +23,7 @@ import { roleShopFeature } from "./features/role-shop/v1.0.0.js";
 import { ticketFeature } from "./features/ticket/v1.0.0.js";
 
 const modules = new Map<string, FeatureModule>([
+  [moduleKey(catalogFeature.runtimeKey, catalogFeature.version), catalogFeature],
   [moduleKey(ticketFeature.runtimeKey, ticketFeature.version), ticketFeature],
   [moduleKey(roleShopFeature.runtimeKey, roleShopFeature.version), roleShopFeature],
   [moduleKey(shopStatusFeature.runtimeKey, shopStatusFeature.version), shopStatusFeature],

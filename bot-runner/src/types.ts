@@ -50,6 +50,7 @@ export interface FeatureContext {
   };
   reportFeatureError(errorCode: string, error: unknown, options?: { recoverable: boolean }): Promise<void>;
   paymentVoucher?: (input: { memberDiscordId: string; giftUrl: string; paymentMessageId: string; expectedAmountSatang: number; idempotencyKey: string }) => Promise<VoucherRedemption>;
+  catalog(refresh?: boolean): Promise<{products: unknown; checkedAt: number; configured: boolean}>;
   saveRuntimeState(state: Record<string, unknown>): Promise<void>;
   tickets: {
     nextNumber(): Promise<number>;

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { BootstrapResponse, PromptPaySession, WalletAdjustmentOperation, WalletAdjustmentResult, WalletTopupResult, VoucherRedemption, FeatureContext } from "./types.js";
 
 export interface RuntimeApi {
+  catalog: RuntimeApiClient["catalog"];
   reportStatus(input: Parameters<RuntimeApiClient["reportStatus"]>[0]): Promise<void>;
   saveFeatureState(input: Parameters<RuntimeApiClient["saveFeatureState"]>[0]): Promise<void>;
   walletBalance: RuntimeApiClient["walletBalance"];
@@ -42,6 +43,10 @@ export class RuntimeApiClient implements RuntimeApi {
     private readonly baseUrl: string,
     private readonly token: string,
   ) {}
+
+  public catalog(_botId: string, refresh = false) {
+    return this.request<{products: unknown; checkedAt: number; configured: boolean}>("/internal/v1/runtime/catalog", { method: refresh ? "POST" : "GET" });
+  }
 
   public ticketList(botId: string, installationId: string) {
     return this.request<Awaited<ReturnType<FeatureContext['tickets']['list']>>>(`/internal/v1/runtime/bots/${encodeURIComponent(botId)}/tickets?installationId=${encodeURIComponent(installationId)}`, { method: 'GET' });
