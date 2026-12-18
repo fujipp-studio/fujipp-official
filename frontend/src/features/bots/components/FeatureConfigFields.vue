@@ -19,6 +19,8 @@ import { computed, defineAsyncComponent } from 'vue'
 import { Settings2 } from 'lucide-vue-next'
 import { useFeatureEditor } from '../composables/featureEditorContext'
 
+const CatalogPrices = defineAsyncComponent(() => import('./CatalogPrices.vue'))
+const CatalogEditor = defineAsyncComponent(() => import('./CatalogEditor.vue'))
 const PriceMapEditor = defineAsyncComponent(() => import('./PriceMapEditor.vue'))
 const RobuxPackagesEditor = defineAsyncComponent(() => import('./RobuxPackagesEditor.vue'))
 const StringListEditor = defineAsyncComponent(() => import('./StringListEditor.vue'))
@@ -183,10 +185,18 @@ function robuxGroupRates() {
           :class="[
             'rounded-lg border border-border-subtle bg-bg-surface p-lg',
             field.ui?.control === 'message-trigger-rules' ? 'desktop:col-span-2' : '',
+            field.key.startsWith('CATALOG_') && field.type === 'JSON' ? 'min-w-0 desktop:col-span-2' : '',
           ]"
         >
+          <CatalogPrices v-if="field.key === 'CATALOG_OVERRIDES'" />
+          <CatalogEditor
+            v-if="field.key === 'CATALOG_PRODUCTS' || field.key === 'CATALOG_OVERRIDES'"
+            :edits="field.key === 'CATALOG_OVERRIDES'"
+            :model-value="String(values[field.key] ?? '[]')"
+            @update:model-value="(value) => (values[field.key] = value)"
+          />
           <div
-            v-if="field.type === 'BOOLEAN'"
+            v-else-if="field.type === 'BOOLEAN'"
             class="flex cursor-pointer items-start justify-between gap-md"
           >
             <span
