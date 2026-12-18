@@ -6,6 +6,23 @@
     "deploy/postgres/checks/wallet.sql"
   ],
   "features": {
+    "discord-shop-catalog": {
+      "migrations": [
+        "*discord_shop_catalog.sql"
+      ],
+      "objects": [
+        "private.discord_catalog"
+      ],
+      "dependsOn": [
+        "catalog-runtime"
+      ],
+      "checks": [
+        "deploy/postgres/checks/discord-shop-catalog.sql"
+      ],
+      "guides": [
+        "docs/discord-shop-catalog.md"
+      ]
+    },
     "identity": {
       "migrations": [
         "*profiles.sql",

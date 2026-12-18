@@ -17,6 +17,30 @@
     }
   ],
   "features": {
+    "discord-shop-catalog": {
+      "paths": [
+        "backend/src/main/java/com/fujipp/backend/catalog/",
+        "bot-runner/src/features/discord-shop-catalog/"
+      ],
+      "dependsOn": [],
+      "backendAffectsRunner": true,
+      "tests": {
+        "backend": [
+          "backend/src/test/java/com/fujipp/backend/catalog/CatalogTests.java"
+        ],
+        "bot-runner": [
+          "bot-runner/test/discord-shop-catalog.test.ts"
+        ]
+      },
+      "routes": [
+        "/internal/v1/runtime/catalog",
+        "/api/v1/feature-licenses/{licenseId}/catalog-items",
+        "/api/v1/admin/bots/{botId}/licenses/{licenseId}/catalog-items"
+      ],
+      "guides": [
+        "docs/discord-shop-catalog.md"
+      ]
+    },
     "truemoney": {
       "paths": [
         "backend/src/main/java/com/fujipp/backend/voucher/"
