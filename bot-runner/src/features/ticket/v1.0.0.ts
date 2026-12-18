@@ -16,6 +16,11 @@ import { readTicketConfig, readTicketTopic, ticketDue, ticketChannelName, ticket
 
 type TicketInteraction = ChatInputCommandInteraction | ModalSubmitInteraction | StringSelectMenuInteraction | UserSelectMenuInteraction | ButtonInteraction;
 
+function isUnknownMember(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code;
+  return code === RESTJSONErrorCodes.UnknownMember || code === RESTJSONErrorCodes.UnknownUser;
+}
+
 export const ticketFeature: FeatureModule = {
   runtimeKey: "ticket",
   version: "1.0.0",
@@ -111,7 +116,8 @@ export const ticketFeature: FeatureModule = {
     const close = async (channel: TextChannel, state: TicketState, actor: string) => {
       state = { ...state, status: "CLOSING" };
       await saveTicket(channel.id, channel.name, state);
-      const me = await (await guild()).members.fetchMe({ force: true });
+      const server = await guild();
+      const me = await server.members.fetchMe({ force: true });
       if (!channel.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.ManageRoles]))
         throw new Error("บอทต้องมี View Channel, Read Message History, Manage Channels และ Manage Roles จึงจะเก็บประวัติและลบห้องได้");
       const application = await context.client.application!.fetch();
@@ -120,9 +126,17 @@ export const ticketFeature: FeatureModule = {
       await Promise.all([...new Set([state.ownerId, ...(state.participantIds ?? [])])].map(id => channel.permissionOverwrites.edit(id, {
         SendMessages: false, AddReactions: false, CreatePublicThreads: false,
         CreatePrivateThreads: false, SendMessagesInThreads: false,
-      }, { type: OverwriteType.Member, reason: "Ticket closing" }).catch(error => {
-        // Departed members cannot write; Discord may reject their stale overwrites.
-        if (error.code !== RESTJSONErrorCodes.UnknownMember && error.code !== RESTJSONErrorCodes.UnknownUser) throw error;
+      }, { type: OverwriteType.Member, reason: "Ticket closing" }).catch(async (error: unknown) => {
+        if (isUnknownMember(error)) return;
+        if ((error as { code?: unknown } | null)?.code !== RESTJSONErrorCodes.UnknownPermissionOverwrite) throw error;
+        // An unknown overwrite alone does not establish that the member left.
+        try {
+          await server.members.fetch({ user: id, force: true, cache: false });
+        } catch (lookupError) {
+          if (isUnknownMember(lookupError)) return;
+          throw lookupError;
+        }
+        throw error;
       })));
       const messages = await ticketArchive(channel, () => stopped);
       await context.tickets.archive(channel.id, messages);
