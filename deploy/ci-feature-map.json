@@ -33,7 +33,7 @@
         ]
       },
       "routes": [
-        "/internal/v1/runtime/catalog",
+        "/internal/v1/runtime/catalog/**",
         "/api/v1/feature-licenses/{licenseId}/catalog-items",
         "/api/v1/admin/bots/{botId}/licenses/{licenseId}/catalog-items"
       ],
