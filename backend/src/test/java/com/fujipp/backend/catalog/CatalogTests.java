@@ -127,6 +127,10 @@ class CatalogTests {
                 .thenAnswer(call -> {
                     HttpRequest request = call.getArgument(0);
                     requests.add(request);
+                    if ("api.frankfurter.dev".equals(request.uri().getHost())) {
+                        String rate = "{\"base\":\"USD\",\"date\":\"" + java.time.LocalDate.now(java.time.ZoneOffset.UTC) + "\",\"rates\":{\"THB\":34.2}}";
+                        return CompletableFuture.completedFuture(response(200,"rate",rate));
+                    }
                     boolean primary = request.uri().toString().equals(ItemShop.ENDPOINT);
                     boolean cached = request.headers().firstValue("If-None-Match").isPresent();
                     String body = primary ? shop : cached ? quest.replace("12000", "11900") : quest;
@@ -136,12 +140,14 @@ class CatalogTests {
         controller.sync();
         ReflectionTestUtils.setField(controller, "nextAttempt", 0L);
         controller.sync();
-        assertEquals(4, requests.size());
+        assertEquals(5, requests.size());
+        assertTrue(requests.get(2).headers().firstValue("Authorization").isEmpty());
+        assertEquals("api.frankfurter.dev",requests.get(2).uri().getHost());
         assertEquals(DiscordQuest.ENDPOINT, requests.get(1).uri().toString());
         assertTrue(requests.get(1).headers().firstValue("Authorization").isEmpty());
         assertEquals("Bearer test-key", requests.get(0).headers().firstValue("Authorization").orElseThrow());
-        assertEquals("shop-v1", requests.get(2).headers().firstValue("If-None-Match").orElseThrow());
-        assertEquals("quest-v1", requests.get(3).headers().firstValue("If-None-Match").orElseThrow());
+        assertEquals("shop-v1", requests.get(3).headers().firstValue("If-None-Match").orElseThrow());
+        assertEquals("quest-v1", requests.get(4).headers().firstValue("If-None-Match").orElseThrow());
         verify(db).update(contains("private.discord_catalog"), contains("120.00 THB"));
         verify(db).update(contains("private.discord_catalog"), contains("119.00 THB"));
     }
@@ -189,5 +195,15 @@ class CatalogTests {
         var result = editor.items(token,id);
         assertEquals(1,result.size());
         assertEquals("Petal", result.get(0).name());
+    }
+
+    @Test void exchangeRateRejectsStaleOrWrongBase() {
+        var mapper = new tools.jackson.databind.ObjectMapper();
+        var data = mapper.createObjectNode().put("date","2026-12-18").put("base","USD");
+        data.putObject("rates").put("THB",34.2);
+        var today = java.time.LocalDate.parse("2026-12-19");
+        org.junit.jupiter.api.Assertions.assertEquals(34.2, CatalogController.usdThb(data,today));
+        org.junit.jupiter.api.Assertions.assertEquals(0, CatalogController.usdThb(data,today.plusDays(8)));
+        org.junit.jupiter.api.Assertions.assertEquals(0, CatalogController.usdThb(data.put("base","EUR"),today));
     }
 }

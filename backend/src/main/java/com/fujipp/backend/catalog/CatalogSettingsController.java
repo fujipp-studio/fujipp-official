@@ -28,7 +28,7 @@ public class CatalogSettingsController {
     }
 
     record Listing(String id, String name, String collection, String type, String price, String nitro,
-                   String url, String image, String credit) {}
+                   String url, String image, String credit, String banner, String sale, double usdThb) {}
 
     @GetMapping("/api/v1/feature-licenses/{licenseId}/catalog-items")
     public List<Listing> items(@AuthenticationPrincipal Jwt token, @PathVariable UUID licenseId) {
@@ -55,7 +55,8 @@ public class CatalogSettingsController {
             result.add(new Listing(item.path("id").asString(), item.path("name").asString(),
                     item.path("collection").asString(), item.path("type").asString(),
                     item.path("price").asString(), item.path("nitro").asString(""),
-                    item.path("url").asString(), item.path("image").asString(""), item.path("credit").asString("")));
+                    item.path("url").asString(), item.path("image").asString(""), item.path("credit").asString(""),
+                    item.path("banner").asString(""), item.path("sale").asString(""), item.path("usdThb").asDouble(0)));
         }
         return result;
     }
