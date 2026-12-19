@@ -2,6 +2,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-12-19 | Documented Thai price selection, customer confirmation and bulk announcement controls. |
 | 2026-12-19 | Documented Discord Shop setup, source permissions, animated previews and Thai pricing. |
 | 2026-12-06 | Documented how Ticket checks Discord membership before continuing after an unknown permission overwrite. |
 | 2026-12-04 | Documented production cache propagation checks, monotonic deadlines and fail-closed release verification. |
