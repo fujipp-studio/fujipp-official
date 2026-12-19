@@ -5,12 +5,14 @@ on:
     paths:
       - frontend/**
       - bot-runner/src/features/price-reader/**
+      - bot-runner/src/features/discord-shop-catalog/pricing.ts
       - .github/workflows/frontend-cd.yml
   push:
     branches: [main]
     paths:
       - frontend/**
       - bot-runner/src/features/price-reader/**
+      - bot-runner/src/features/discord-shop-catalog/pricing.ts
       - .github/workflows/frontend-cd.yml
   workflow_dispatch:
     inputs:

@@ -15,6 +15,19 @@ for (const theme of ['LIGHT', 'DARK'])
       presentations: [],
       fields: [
         {
+          key: 'CATALOG_SHOP',
+          label: 'ร้าน',
+          type: 'JSON',
+          defaultValue: {},
+          value: {},
+          required: false,
+          secret: false,
+          configured: true,
+          validation: null,
+          ui: null,
+          description: '',
+        },
+        {
           key: 'CATALOG_OVERRIDES',
           label: 'ราคา',
           type: 'JSON',
@@ -73,6 +86,7 @@ for (const theme of ['LIGHT', 'DARK'])
             collection: 'Frames',
             url: 'https://discord.com/shop',
             price: '5.99 USD',
+            usdThb: 34.2,
             nitro: '4.99 USD',
             credit: 'https://itemshop.gg/discord',
           },
@@ -89,6 +103,23 @@ for (const theme of ['LIGHT', 'DARK'])
       available: true,
       price: 'THB 149',
     }
+    const section = page.locator('#feature-config')
+    async function tab(name: string) {
+      if (info.project.name === 'mobile') {
+        await section.getByRole('combobox').first().click()
+        await page.getByRole('option', { name, exact: true }).click()
+      } else await section.getByRole('tab', { name, exact: true }).click()
+    }
+    await expect(section.locator('textarea')).toHaveCount(0)
+    await tab('ราคาอัตโนมัติ')
+    await expect(section.getByLabel('บาทไทยขั้น 19')).toHaveValue('860')
+    await section.getByLabel('ไม่มี Nitro บวกเพิ่ม').fill('15')
+    await expect(section.getByText(/ขั้น 209 · มี Nitro 45 THB · ไม่มี Nitro 60 THB/)).toBeVisible()
+    await section.screenshot({
+      path: info.outputPath('rules-' + theme + '.png'),
+      animations: 'disabled',
+    })
+    await tab('ขั้นสูง')
     await page.getByLabel('เลือกไฟล์สินค้า JSON').setInputFiles({
       name: 'catalog.json',
       mimeType: 'application/json',
@@ -97,6 +128,7 @@ for (const theme of ['LIGHT', 'DARK'])
     await expect(page.getByText('Spring Bloom', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'ซ่อนสินค้า' }).click()
     await expect(page.getByLabel('ข้อมูลสินค้า JSON')).toHaveValue(/"hidden": true/)
+    await tab('สินค้า')
     const prices = page.getByRole('region', { name: 'ราคาไทย' })
     await prices.getByRole('searchbox').fill('ดอกไม้')
     await expect(prices.getByText('Berry Bunny', { exact: true })).toBeVisible()
@@ -120,7 +152,9 @@ for (const theme of ['LIGHT', 'DARK'])
       .poll(() => saved)
       .toEqual([{ id: '123', aliases: ['ดอกไม้'], price: '123.50 THB', nitro: '99.00 THB' }])
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    const section = page.locator('#feature-config')
+    await tab('ราคาอัตโนมัติ')
+    await expect(section.getByLabel('ไม่มี Nitro บวกเพิ่ม')).toHaveValue('15')
+    await tab('สินค้า')
     expect(await section.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
     await page.locator('#feature-config').screenshot({
       path: info.outputPath('catalog-' + theme + '.png'),

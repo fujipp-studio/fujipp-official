@@ -51,7 +51,7 @@ export function loadFeatureMap(): FeatureMap {
     for (const path of feature.paths) {
       if (seen.has(path)) throw new Error(`Duplicate feature path: ${path}`)
       seen.add(path)
-      if (!path.startsWith('frontend/') && !path.startsWith('bot-runner/src/features/price-reader/')) throw new Error(`Unsupported feature path: ${path}`)
+      if (!path.startsWith('frontend/') && path !== 'bot-runner/src/features/discord-shop-catalog/pricing.ts' && !path.startsWith('bot-runner/src/features/price-reader/')) throw new Error(`Unsupported feature path: ${path}`)
       if (path.includes('..') || /[\\\r\n]/.test(path)) throw new Error(`Invalid feature path: ${path}`)
       const source = join(root, path.endsWith('*') ? path.slice(0, -1) : path)
       if (path.endsWith('*')

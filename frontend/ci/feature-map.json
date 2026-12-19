@@ -17,6 +17,8 @@
   "features": {
     "discord-shop-catalog": {
       "paths": [
+        "bot-runner/src/features/discord-shop-catalog/pricing.ts",
+        "frontend/src/features/bots/components/CatalogRules.vue",
         "frontend/src/features/bots/config/catalog.ts",
         "frontend/src/features/bots/components/CatalogEditor.vue",
         "frontend/src/features/bots/components/CatalogPrices.vue",

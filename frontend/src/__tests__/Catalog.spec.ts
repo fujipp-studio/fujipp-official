@@ -46,3 +46,20 @@ it('keeps aliases and custom media when changing or resetting a THB pair', () =>
     ),
   ).toHaveLength(2000)
 })
+
+import { quote, settings } from '@/features/bots/config/catalog'
+it('previews mapped USD before FX, checks tiers and never converts Orbs', () => {
+  const shop = settings({ types: ['Frame'], fee: 15 })
+  const row = { ...product, usdThb: 34.2, price: '5.99 USD' }
+  expect(quote(row, shop)).toMatchObject({
+    price: '60 THB',
+    nitro: '45 THB',
+    estimated: true,
+    tier: 209,
+  })
+  shop.tiers[1]!.usd = 5.99
+  expect(quote(row, shop)).toMatchObject({ price: '70 THB', estimated: false })
+  expect(quote({ ...row, price: '4100 Orbs' }, shop)?.price).toBe('สอบถามราคา')
+  expect(() => settings({ tiers: [shop.tiers[1], shop.tiers[1]] })).toThrow('ขั้นราคาต้องไม่ซ้ำ')
+  expect(() => settings({ delay: 0 })).toThrow('ระยะส่ง')
+})

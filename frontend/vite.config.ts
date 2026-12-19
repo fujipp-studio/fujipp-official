@@ -123,6 +123,7 @@ export default defineConfig({
     fs: {
       allow: [
         fileURLToPath(new URL('.', import.meta.url)),
+        fileURLToPath(new URL('../bot-runner/src/features/discord-shop-catalog/pricing.ts', import.meta.url)),
         fileURLToPath(new URL('../bot-runner/src/features/price-reader', import.meta.url)),
       ],
     },
