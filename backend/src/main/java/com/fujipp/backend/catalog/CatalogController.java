@@ -32,6 +32,33 @@ public class CatalogController {
     private record Cached(JsonNode body, String etag, Instant checkedAt) {}
     private Cached shopCache;
     private Cached questCache;
+    private Cached exchange;
+
+    static double usdThb(JsonNode data, java.time.LocalDate today) {
+        try {
+            var date = java.time.LocalDate.parse(data.path("date").asString(""));
+            var rate = data.path("rates").path("THB").asDouble(0);
+            return data.path("base").asString("").equals("USD") && !date.isAfter(today)
+                    && !date.isBefore(today.minusDays(7)) && rate > 0 && rate < 1000 ? rate : 0;
+        } catch (java.time.DateTimeException ignored) {
+            return 0;
+        }
+    }
+
+    private void addRate(JsonNode rows) {
+        if (!ItemShop.ENDPOINT.equals(source)) return;
+        if (exchange == null || exchange.checkedAt().isBefore(Instant.now().minusSeconds(21600))) {
+            try {
+                var result = fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=THB", "", null, 4096).join();
+                if (usdThb(result.body(), java.time.LocalDate.now(java.time.ZoneOffset.UTC)) > 0) exchange = result;
+            } catch (RuntimeException ignored) {
+                LoggerFactory.getLogger(getClass()).warn("USD/THB provider unavailable");
+            }
+        }
+        if (exchange == null) return;
+        double rate = usdThb(exchange.body(), java.time.LocalDate.now(java.time.ZoneOffset.UTC));
+        if (rate > 0) for (var row : rows) ((tools.jackson.databind.node.ObjectNode) row).put("usdThb", rate);
+    }
 
     public CatalogController(JdbcTemplate db, ObjectMapper json,
             @Value("${DISCORD_CATALOG_URL:}") String source,
@@ -87,6 +114,7 @@ public class CatalogController {
             var feed = ItemShop.ENDPOINT.equals(source)
                     ? ItemShop.normalize(json, current.body(), details, Instant.now()) : current.body();
             var products = validate(feed);
+            addRate(products);
             db.update("""
                     INSERT INTO private.discord_catalog(singleton, products, checked_at) VALUES(true, ?::jsonb, now())
                     ON CONFLICT(singleton) DO UPDATE SET products=excluded.products, checked_at=excluded.checked_at

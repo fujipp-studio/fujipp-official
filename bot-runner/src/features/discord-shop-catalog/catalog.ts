@@ -1,6 +1,10 @@
+import { quote, type Shop } from "./pricing.js";
 import { createHash } from "node:crypto";
 
 export interface Product {
+  usdThb?: number;
+  converted?: boolean;
+  discounted?: boolean;
   credit?: string;
   enriched?: boolean;
   frame?: import("./frames.js").Frame;
@@ -38,7 +42,11 @@ export function url(value: unknown, product = false) {
     (!product || ["discord.com", "www.discord.com"].includes(u.hostname))
   );
 }
-export function products(input: unknown, overrides: unknown = []): Product[] {
+export function products(
+  input: unknown,
+  overrides: unknown = [],
+  shop?: Shop,
+): Product[] {
   if (!Array.isArray(input) || input.length > 2000 || !Array.isArray(overrides))
     throw Error("ข้อมูลสินค้าไม่ถูกต้อง");
   const ids = new Set<string>();
@@ -90,6 +98,33 @@ export function products(input: unknown, overrides: unknown = []): Product[] {
     )
       throw Error("กรุณาตรวจสอบรายการสินค้า " + String(id).slice(0, 64));
     ids.add(id);
+    if (shop) {
+      const collection = shop.collections[p.collection];
+      const rule = Object.hasOwn(shop.collections, p.collection)
+        ? collection
+        : undefined;
+      const edit = edits.get(id);
+      if (edit?.image && !edit.animation) {
+        delete p.animation;
+        delete p.frame;
+        if (!edit.full) delete p.full;
+      }
+      const q = edit?.price || edit?.nitro ? undefined : quote(p, shop);
+      return {
+        ...p,
+        collection: rule?.label || p.collection,
+        hidden: rule?.hidden || p.hidden,
+        ...(q
+          ? {
+              price: q.price,
+              nitro: q.nitro,
+              sale: undefined,
+              discounted: !!p.sale,
+              converted: true,
+            }
+          : {}),
+      };
+    }
     return p;
   });
 }
@@ -117,6 +152,10 @@ export function match(p: Product, query: string) {
   ].some((x) => x.normalize().toLowerCase().includes(q));
 }
 export function price(p: Product, extra = true) {
+  if (p.converted)
+    return p.nitro
+      ? "มี Nitro " + p.nitro + " · ไม่มี Nitro " + p.price
+      : p.price;
   return [
     p.sale ? "~~" + p.price + "~~ " + p.sale : p.price,
     extra && p.nitro && "Nitro " + p.nitro,
@@ -149,10 +188,10 @@ export function fingerprint(p: Product) {
       p.banner,
       p.expiresAt,
     ]),
-  );
+  ).slice(0, 7);
 }
 export function changes(rows: Product[], previous: string | undefined) {
-  const seen = new Set(previous?.match(/.{8}/g) ?? []);
+  const seen = new Set(previous?.match(/.{7}/g) ?? []);
   const groups = new Map<string, Product[]>();
   const next = new Set<string>();
   for (const p of rows) {

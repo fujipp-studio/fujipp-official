@@ -1,4 +1,12 @@
+export {
+  defaults,
+  settings,
+  quote,
+  type Shop,
+} from '../../../../../bot-runner/src/features/discord-shop-catalog/pricing'
 export interface CatalogRow {
+  sale?: string
+  usdThb?: number
   id: string
   name: string
   price: string

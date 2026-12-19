@@ -977,7 +977,10 @@ export function useFeatureSettings() {
           ),
         )
       if (license.value?.featureCode === 'discord-shop-catalog') {
-        const { parseCatalog } = await import('../config/catalog')
+        const { parseCatalog,settings } = await import('../config/catalog')
+        settings(JSON.parse(String(values.value.CATALOG_SHOP ?? '{}')))
+        const banners=JSON.parse(String(values.value.CATALOG_BANNERS ?? '{}'))
+        if(!banners || Array.isArray(banners)||typeof banners!=='object'||Object.values(banners).some(v=>typeof v!=='string'||v.length>1500||!URL.canParse(v)||new URL(v).protocol!=='https:'||new URL(v).username||new URL(v).password)) throw Error('ตรวจสอบ URL แบนเนอร์ HTTPS')
         parseCatalog(String(values.value.CATALOG_PRODUCTS ?? '[]'))
         parseCatalog(String(values.value.CATALOG_OVERRIDES ?? '[]'), true)
       }

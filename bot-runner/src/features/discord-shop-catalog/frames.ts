@@ -59,7 +59,7 @@ export function canRender(p: Product): p is Framed {
     )
   );
 }
-async function download(url: string, signal: AbortSignal) {
+export async function download(url: string, signal: AbortSignal) {
   const response = await fetch(url, {
     redirect: "error",
     signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),

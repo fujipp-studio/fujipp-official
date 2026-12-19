@@ -20,7 +20,7 @@ import { Settings2 } from 'lucide-vue-next'
 import { useFeatureEditor } from '../composables/featureEditorContext'
 
 const CatalogPrices = defineAsyncComponent(() => import('./CatalogPrices.vue'))
-const CatalogEditor = defineAsyncComponent(() => import('./CatalogEditor.vue'))
+const isCatalog = computed(() => license.value?.featureCode === 'discord-shop-catalog')
 const PriceMapEditor = defineAsyncComponent(() => import('./PriceMapEditor.vue'))
 const RobuxPackagesEditor = defineAsyncComponent(() => import('./RobuxPackagesEditor.vue'))
 const StringListEditor = defineAsyncComponent(() => import('./StringListEditor.vue'))
@@ -85,6 +85,7 @@ const isTicket = computed(() => license.value?.featureCode === 'ticket')
 const isMessageSets = computed(() => license.value?.featureCode === 'message-sets')
 const hasCustomConfig = computed(
   () =>
+    isCatalog.value ||
     isMemberSpending.value ||
     isBotPresence.value ||
     isRuntimeAlertFeature.value ||
@@ -105,6 +106,7 @@ const genericFields = computed(
   () =>
     configuration.value?.fields.filter(
       (field) =>
+        !isCatalog.value &&
         (!isMemberSpending.value || !memberSpendingConfigKeys.has(field.key)) &&
         (!isBotPresence.value || !botPresenceConfigKeys.has(field.key)) &&
         (!isRuntimeAlertFeature.value || !runtimeAlertConfigKeys.has(field.key)) &&
@@ -159,7 +161,8 @@ function robuxGroupRates() {
         </p>
       </div>
     </div>
-    <MemberSpendingConfig v-if="isMemberSpending" />
+    <CatalogPrices v-if="isCatalog" />
+    <MemberSpendingConfig v-else-if="isMemberSpending" />
     <BotPresenceConfig v-else-if="isBotPresence" />
     <RuntimeExpiryAlertConfig v-else-if="isRuntimeAlertFeature" />
     <BotPermissionsConfig v-else-if="isBotPermissions" />
@@ -185,18 +188,10 @@ function robuxGroupRates() {
           :class="[
             'rounded-lg border border-border-subtle bg-bg-surface p-lg',
             field.ui?.control === 'message-trigger-rules' ? 'desktop:col-span-2' : '',
-            field.key.startsWith('CATALOG_') && field.type === 'JSON' ? 'min-w-0 desktop:col-span-2' : '',
           ]"
         >
-          <CatalogPrices v-if="field.key === 'CATALOG_OVERRIDES'" />
-          <CatalogEditor
-            v-if="field.key === 'CATALOG_PRODUCTS' || field.key === 'CATALOG_OVERRIDES'"
-            :edits="field.key === 'CATALOG_OVERRIDES'"
-            :model-value="String(values[field.key] ?? '[]')"
-            @update:model-value="(value) => (values[field.key] = value)"
-          />
           <div
-            v-else-if="field.type === 'BOOLEAN'"
+            v-if="field.type === 'BOOLEAN'"
             class="flex cursor-pointer items-start justify-between gap-md"
           >
             <span

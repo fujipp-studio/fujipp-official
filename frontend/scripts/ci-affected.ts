@@ -36,7 +36,7 @@ export function readScripts(filename: string, text: string): string {
 // scripts are parsed separately so template text cannot obscure their imports.
 function consumers(): Map<string, Set<string>> {
   const graph = new Map<string, Set<string>>()
-  for (const file of [...walk(join(frontend, 'src')), ...walk(join(frontend, 'e2e')), ...walk(join(root, 'bot-runner/src/features/price-reader'))]) {
+  for (const file of ['bot-runner/src/features/discord-shop-catalog/pricing.ts', ...walk(join(frontend, 'src')), ...walk(join(frontend, 'e2e')), ...walk(join(root, 'bot-runner/src/features/price-reader'))]) {
     if (!/\.(ts|vue|js)$/.test(file)) continue
     const text = readFileSync(join(root, file), 'utf8')
     const scripts = readScripts(file, text)
@@ -144,7 +144,7 @@ if (import.meta.main) {
     if (process.env.CI_EVENT === 'workflow_dispatch' || !/^[0-9a-f]{40}$/.test(base) || /^0+$/.test(base)) {
       plan = select([], true)
     } else {
-      const diff = spawnSync('git', ['diff', '--name-only', '-z', '--no-renames', base, head, '--', 'frontend', 'bot-runner/src/features/price-reader', '.github/workflows/frontend-cd.yml'], { cwd: root, encoding: 'utf8' })
+      const diff = spawnSync('git', ['diff', '--name-only', '-z', '--no-renames', base, head, '--', 'frontend', 'bot-runner/src/features/discord-shop-catalog/pricing.ts', 'bot-runner/src/features/price-reader', '.github/workflows/frontend-cd.yml'], { cwd: root, encoding: 'utf8' })
       plan = diff.status === 0 ? select(diff.stdout.split('\0').filter(Boolean)) : select([], true)
     }
     const { mkdirSync } = await import('node:fs')
