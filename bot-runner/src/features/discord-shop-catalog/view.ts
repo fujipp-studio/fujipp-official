@@ -10,12 +10,16 @@ import type { FeatureContext } from "../../types.js";
 import { renderTemplate } from "../presentation.js";
 import { match, price, type Product } from "./catalog.js";
 
-export const credit = "[Data from itemshop.gg](https://itemshop.gg/discord)";
+export const credit = "-# [itemshop.gg](https://itemshop.gg/discord)";
 export type Session = {
   user: string;
   expires: number;
   token: string;
   links: boolean;
+  publicRoom?: string;
+  tier?: "regular" | "nitro";
+  revision?: string;
+  sending?: boolean;
   query: string;
   collection: string;
   type: string;
@@ -65,10 +69,17 @@ export function template(
     "catalog_" + key,
     values,
   ) as MessageCreateOptions;
+  if (key === "links" && msg.embeds?.length) {
+    msg.embeds = msg.embeds.map((e) =>
+      "description" in e && e.description === "เลือกสินค้าเพื่อรับลิงก์ส่วนตัว"
+        ? { ...e, description: "ค้นหาและยืนยันสินค้าที่ต้องการให้ร้านเปิดดู" }
+        : e,
+    );
+  }
   if (values.credit) {
     if (msg.flags)
       controls.push(
-        buttons(link("https://itemshop.gg/discord", "Data from itemshop.gg")),
+        buttons(link("https://itemshop.gg/discord", "itemshop.gg")),
       );
     else msg.content = [msg.content, credit].filter(Boolean).join("\n");
   }
@@ -176,15 +187,41 @@ export function view(
   const i = items.findIndex((p) => p.id === s.selected);
   if (i >= 0) {
     s.page = Math.floor(i / size);
-    return {
-      ...base,
-      ...detail(ctx, items[i]!, s.links, [
-        b("itemPrev", "◀", i === 0),
-        b("back", "กลับ · " + (i + 1) + "/" + items.length),
-        b("itemNext", "▶", i === items.length - 1),
-        b("home", "หน้าหลัก"),
-      ]),
-    };
+    const msg = detail(ctx, items[i]!, s.links && !s.publicRoom, [
+      b("itemPrev", "◀", i === 0),
+      b("back", "กลับ · " + (i + 1) + "/" + items.length),
+      b("itemNext", "▶", i === items.length - 1),
+      b("home", "หน้าหลัก"),
+    ]);
+    if (s.links && s.publicRoom) {
+      const p = items[i]!;
+      msg.components = [
+        ...(msg.components ?? []),
+        buttons(
+          button(
+            s.token + ":nitro",
+            "มี Nitro",
+            !p.nitro || s.tier === "nitro",
+          ),
+          b("regular", "ไม่มี Nitro", s.tier === "regular"),
+          b("confirm", "ยืนยันส่งลงห้องนี้", !s.tier).setStyle(
+            ButtonStyle.Success,
+          ),
+        ),
+      ];
+      msg.content = [
+        s.tier
+          ? "เลือก " +
+            (s.tier === "nitro"
+              ? "มี Nitro · " + p.nitro
+              : "ไม่มี Nitro · " + (p.sale || p.price))
+          : "เลือกสถานะ Nitro ก่อนยืนยัน",
+        msg.content,
+      ]
+        .filter(Boolean)
+        .join("\n");
+    }
+    return { ...base, ...msg };
   }
   s.selected = "";
   const page = items.slice(size * s.page, size * (s.page + 1));
@@ -256,7 +293,7 @@ export function filtered(rows: Product[], s: Session) {
       (!s.collection || p.collection === s.collection) &&
       (!s.type || p.type === s.type) &&
       match(p, s.query) &&
-      (s.order !== "sale" || Boolean(p.sale)),
+      (s.order !== "sale" || Boolean(p.sale || p.discounted)),
   );
   if (s.order === "new")
     items.sort(
