@@ -12,8 +12,8 @@
   "dependencies": {
     "@discordjs/voice": "^0.19.2",
     "@types/pg": "^8.23.1",
-    "axios": "^1.22.0",
-    "discord.js": "^14.28.1",
+    "axios": "^1.23.0",
+    "discord.js": "^14.29.0",
     "otplib": "^12.0.1",
     "pg": "^8.23.1",
     "sharp": "^0.35.6",
@@ -21,7 +21,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^5.8.3"
   },
   "engines": {
