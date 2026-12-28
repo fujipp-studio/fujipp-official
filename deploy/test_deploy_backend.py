@@ -69,6 +69,46 @@ class DeploymentTests(unittest.TestCase):
         self.assertIn('BACKEND_IMAGE=' + OLD_BACKEND, self.release.read_text())
         self.assertIn('BOT_RUNNER_IMAGE=ghcr.io/fixture/runner:' + NEW, self.release.read_text())
 
+    def enable_warp(self):
+        runtime = self.root / 'runtime.env'
+        runtime.write_text(runtime.read_text().replace('SUPABASE_URL=fixture',
+            'SUPABASE_URL=https://ncncdnnckmyjoklfcttw.supabase.co') +
+            'SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI='
+            'http://fujipp-jwks-warp:8081/auth/v1/.well-known/jwks.json\n')
+
+    def test_warp_candidate_uses_only_internal_jwks(self):
+        self.enable_warp()
+        self.state['jwks'] = {'keys': [dict(kty='EC', crv='P-256', alg='ES256', kid='id', x='x', y='y')]}
+        result = self.run_deploy('backend')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.commands('run')[0]['args'], [
+            'run', '--rm', '--pull', 'never', '--network', 'fujipp-official_internal',
+            '--entrypoint', 'wget', 'ghcr.io/fixture/backend:' + NEW, '-q', '-T', '10',
+            '-O', '-', 'http://fujipp-jwks-warp:8081/auth/v1/.well-known/jwks.json'])
+        self.assertEqual([r['services'] for r in self.commands('up')], [['backend']])
+
+    def test_empty_warp_keys_preserve_live_release(self):
+        self.enable_warp()
+        self.state['jwks'] = {'keys': []}
+        result = self.run_deploy()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('WARP JWKS check failed', result.stderr)
+        self.assertEqual(self.release.read_text(), self.old_release)
+        self.assertFalse(self.commands('up'))
+
+    def test_missing_production_jwks_route_stops_before_recreate(self):
+        self.enable_warp()
+        runtime = self.root / 'runtime.env'
+        runtime.write_text(runtime.read_text().split('SPRING_SECURITY_')[0])
+        self.assertEqual(self.run_deploy('backend').returncode, 78)
+        self.assertFalse(self.commands('up'))
+
+    def test_runner_skips_warp(self):
+        self.enable_warp()
+        result = self.run_deploy('bot-runner')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.commands('run'))
+
     def test_backend_only_never_restarts_runner(self):
         result = self.run_deploy('backend')
         self.assertEqual(result.returncode, 0, result.stderr)

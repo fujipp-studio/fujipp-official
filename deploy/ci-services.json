@@ -37,6 +37,7 @@
   "verificationPaths": [
     "supabase/migrations/",
     "deploy/postgres/",
+    "deploy/jwks-warp/",
     ".github/workflows/database-cd.yml",
     "deploy/test_",
     "deploy/test-fixtures/"

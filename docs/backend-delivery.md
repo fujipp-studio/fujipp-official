@@ -180,3 +180,72 @@ durations in Actions after rollout; local timings do not include GHCR or VPS lat
 Feature health adds optional Runner error categories and a bounded startup recovery
 worker. Release Backend and Runner together after the ordered database gate; see
 [Feature health](feature-health.md) for routes, eligibility and integration tests.
+
+## Production JWKS over WARP
+
+The Backend reads this single override from the existing VPS runtime env file
+`/opt/fujipp/env/fujipp-official.production.env`. Keep one unquoted line and
+the canonical Supabase project URL without a trailing slash.
+
+```dotenv
+SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://fujipp-jwks-warp:8081/auth/v1/.well-known/jwks.json
+```
+
+Issuer, audience and signature checks remain in Spring. Only the public key
+request uses the proxy. The HTTP hop trusts the private Docker network.
+Restrict membership to trusted containers. The relay contacts one fixed
+Supabase HTTPS URL via loopback SOCKS5 and publishes no host port.
+Neither Runner nor PostgreSQL needs any proxy settings.
+
+The independent Compose project lives at `/opt/fujipp/apps/jwks-warp`.
+App releases leave it and its registration volume intact. Before switching
+Backend releases, the candidate image fetches public keys on the internal
+network without application credentials. Missing production routing or an
+unusable WARP response stops the rollout before container replacement.
+Runner-only releases skip this check. The deploy host needs Python 3.
+Tests live in `deploy/test_jwks_warp.py` and `deploy/test_deploy_backend.py`.
+
+### Recovery or separate relay maintenance
+
+1. Copy only the files in `deploy/jwks-warp/` to the directory above. Run
+   commands there using the same project name (`jwks-warp`). Preserve
+   `jwks-warp_state` and keep its registration private. Never commit it.
+   Verify the external network `fujipp-official_internal` exists. For a new
+   host provision it with the application stack before enabling this route.
+2. Reuse the existing local image or build on a trusted amd64 host with
+   access to Cloudflare's signed APT repository. If the VPS cannot reach
+   that repository, transfer the image with docker save/load over SSH.
+   Review the package pin when upgrading. Keep the old image tag available
+   for rollback. The relay is managed separately from app CD.
+
+   ```sh
+   docker build -t fujipp-jwks-base:local .
+   ```
+
+3. Only for a fresh empty volume, after accepting Cloudflare's terms for the
+   device, register once. Skip this step on the existing VPS.
+
+   ```sh
+   docker compose run --rm --no-deps jwks bash -ec '
+     mkdir -p /run/dbus
+     dbus-uuidgen --ensure
+     dbus-daemon --system
+     warp-svc >/dev/null 2>&1 &
+     sleep 4
+     warp-cli --accept-tos registration new'
+   ```
+
+4. Start the relay, check its status and verify the fixed path from Backend.
+   Recreate the relay explicitly when updating bind-mounted scripts.
+
+   ```sh
+   docker compose up -d --pull never --wait --wait-timeout 90
+   docker compose exec -T jwks warp-cli --accept-tos status
+   docker exec fujipp-official-backend-1 wget -qO- http://fujipp-jwks-warp:8081/auth/v1/.well-known/jwks.json
+   ```
+
+If reverting the relay, restore the previous scripts and image and run
+`docker compose up -d --force-recreate --pull never --wait` in its directory.
+To deliberately restore direct access, first confirm the project's HTTPS
+JWKS endpoint works from the VPS, set the override to that full HTTPS URL
+and follow the runtime environment rollout procedure above.

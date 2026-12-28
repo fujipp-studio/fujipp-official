@@ -2,6 +2,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-12-28 | Preserved production JWKS access through WARP across Backend releases and added a pre-deployment key check. |
 | 2026-12-19 | Included shared Discord Shop pricing changes in frontend CI and affected test selection. |
 | 2026-12-19 | Added optional Discord Shop feed settings and CI coverage for the catalog service, bot and database checks. |
 | 2026-12-04 | Added bounded production verification retries with monotonic millisecond deadlines while retaining exact HTML, JavaScript and Discord checks. |
