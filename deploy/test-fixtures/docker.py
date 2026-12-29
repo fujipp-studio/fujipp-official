@@ -8,6 +8,11 @@ import sys
 path = Path(os.environ['DEPLOY_TEST_STATE'])
 state = json.loads(path.read_text())
 args = sys.argv[1:]
+if args[0] == 'run':
+    with open(os.environ['DEPLOY_TEST_LOG'], 'a') as log:
+        log.write(json.dumps({'command': 'run', 'args': args}) + '\n')
+    print(json.dumps(state.get('jwks', {})))
+    sys.exit(0)
 if args[0] == 'inspect':
     container = state['containers'].get(args[-1])
     if not container:

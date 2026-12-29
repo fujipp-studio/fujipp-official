@@ -1,0 +1,31 @@
+services:
+  jwks:
+    image: fujipp-jwks-base:local
+    restart: unless-stopped
+    init: true
+    cap_add: [NET_ADMIN]
+    devices: [/dev/net/tun]
+    tmpfs: [/run]
+    volumes:
+      - state:/var/lib/cloudflare-warp
+      - ./relay.py:/relay.py:ro
+      - ./start.sh:/start.sh:ro
+    command: ["bash","/start.sh"]
+    networks:
+      internal:
+        aliases: [fujipp-jwks-warp]
+    logging:
+      options:
+        max-size: 5m
+        max-file: "2"
+    healthcheck:
+      test: ["CMD-SHELL","warp-cli --accept-tos status | grep -q Connected && ss -lnt | grep -q ':8081 '"]
+      interval: 30s
+      start_period: 30s
+      timeout: 5s
+networks:
+  internal:
+    external: true
+    name: fujipp-official_internal
+volumes:
+  state:

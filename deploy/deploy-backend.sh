@@ -106,6 +106,29 @@ fi
 
 # Pull failures leave the active release and both running containers untouched.
 compose_with "$candidate" "$candidate_compose" --profile runner pull "${services[@]}"
+# Probe with the candidate runtime on the same network, without app secrets.
+# The relay belongs exclusively to the Fujipp Supabase project.
+jwks_key=SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI
+jwks_uri=http://fujipp-jwks-warp:8081/auth/v1/.well-known/jwks.json
+if [[ $selection != bot-runner ]] && grep -Fxq 'SUPABASE_URL=https://ncncdnnckmyjoklfcttw.supabase.co' "$runtime_env" \
+    && ! grep -q "^$jwks_key=." "$runtime_env"; then
+  echo "Missing production JWKS route. Check docs/backend-delivery.md" >&2; exit 78
+fi
+if [[ $selection != bot-runner ]] && grep -Fxq "$jwks_key=$jwks_uri" "$runtime_env"; then
+  if ! grep -Fxq 'SUPABASE_URL=https://ncncdnnckmyjoklfcttw.supabase.co' "$runtime_env"; then
+    echo "WARP relay project mismatch" >&2; exit 78
+  fi
+  if ! docker run --rm --pull never --network fujipp-official_internal --entrypoint wget \
+      "$backend_image" -q -T 10 -O - "$jwks_uri" | python3 -c '
+import json, sys
+keys = json.load(sys.stdin)["keys"]
+sys.exit(0 if any(k.get("kty") == "EC" and k.get("crv") == "P-256"
+                  and k.get("alg") == "ES256" and all(k.get(f) for f in ("kid", "x", "y"))
+                  and "d" not in k for k in keys) else 1)
+'; then
+    echo "WARP JWKS check failed; current release unchanged" >&2; exit 1
+  fi
+fi
 backend_attempted=false
 runner_attempted=false
 

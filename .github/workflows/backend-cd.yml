@@ -8,6 +8,7 @@ on:
       - supabase/migrations/**
       - deploy/postgres/**
       - .github/workflows/database-cd.yml
+      - deploy/jwks-warp/**
       - deploy/compose.production.yml
       - deploy/deploy-backend.sh
       - deploy/ci-*
@@ -23,6 +24,7 @@ on:
       - supabase/migrations/**
       - deploy/postgres/**
       - .github/workflows/database-cd.yml
+      - deploy/jwks-warp/**
       - deploy/compose.production.yml
       - deploy/deploy-backend.sh
       - deploy/ci-*
@@ -76,6 +78,8 @@ jobs:
       - name: Check selection, partial rollout and rollback without a VPS
         run: python3 -m unittest discover -s deploy -p 'test_*.py' -v
       - run: bash -n deploy/deploy-backend.sh
+      - run: bash -n deploy/jwks-warp/start.sh
+      - run: docker compose -f deploy/jwks-warp/compose.yaml config --quiet
 
   backend:
     needs: plan

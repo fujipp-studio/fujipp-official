@@ -584,7 +584,8 @@
     "platform-core": {
       "paths": [
         "backend/",
-        "bot-runner/"
+        "bot-runner/",
+        "deploy/jwks-warp/"
       ],
       "fullSuite": true,
       "dependsOn": [],
